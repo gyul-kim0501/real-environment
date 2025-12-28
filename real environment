@@ -1,0 +1,318 @@
+import streamlit as st
+import plotly.graph_objects as go
+import time
+
+# 페이지 설정
+st.set_page_config(
+    page_title="환경 위기 시뮬레이션",
+    page_icon="🌍",
+    layout="wide"
+)
+
+# 세션 상태 초기화
+if 'selected_period' not in st.session_state:
+    st.session_state.selected_period = 0
+if 'is_playing' not in st.session_state:
+    st.session_state.is_playing = False
+
+# 데이터 정의
+periods = [
+    {
+        "year": 1975,
+        "title": "1975년 - 산업화 초기",
+        "co2": 330,
+        "temp": 0.0,
+        "forest": 100,
+        "plastic": 5,
+        "issues": ["대기오염 시작", "초기 산업 폐기물", "석유 위기"],
+        "color": "#4ade80"
+    },
+    {
+        "year": 1990,
+        "title": "1990년 - 환경 인식 증가",
+        "co2": 354,
+        "temp": 0.3,
+        "forest": 92,
+        "plastic": 25,
+        "issues": ["오존층 파괴", "산성비 문제", "열대우림 감소"],
+        "color": "#86efac"
+    },
+    {
+        "year": 2005,
+        "title": "2005년 - 글로벌화 가속",
+        "co2": 379,
+        "temp": 0.7,
+        "forest": 85,
+        "plastic": 60,
+        "issues": ["온실가스 증가", "해양 오염 심화", "생물 다양성 감소"],
+        "color": "#fbbf24"
+    },
+    {
+        "year": 2020,
+        "title": "2020년 - 기후 위기 현실화",
+        "co2": 414,
+        "temp": 1.2,
+        "forest": 78,
+        "plastic": 95,
+        "issues": ["이상 기후 빈발", "미세플라스틱", "빙하 감소"],
+        "color": "#fb923c"
+    },
+    {
+        "year": 2035,
+        "title": "2035년 - 티핑 포인트 접근 (예측)",
+        "co2": 450,
+        "temp": 1.8,
+        "forest": 70,
+        "plastic": 130,
+        "issues": ["해수면 상승", "식량 위기", "기후 난민 증가"],
+        "color": "#f87171"
+    },
+    {
+        "year": 2050,
+        "title": "2050년 - 심각한 환경 재난 (예측)",
+        "co2": 500,
+        "temp": 2.5,
+        "forest": 62,
+        "plastic": 180,
+        "issues": ["대규모 생태계 붕괴", "물 부족 위기", "극한 기후 일상화"],
+        "color": "#dc2626"
+    }
+]
+
+# 헤더
+st.title("🌍 환경 위기 시간대별 시뮬레이션")
+st.markdown("### 1975년부터 2050년까지의 환경 변화를 시각적으로 확인하세요")
+
+# 컨트롤 버튼
+col1, col2, col3 = st.columns([1, 1, 4])
+
+with col1:
+    if st.button("▶️ 재생" if not st.session_state.is_playing else "⏸️ 일시정지"):
+        st.session_state.is_playing = not st.session_state.is_playing
+        if st.session_state.is_playing:
+            st.rerun()
+
+with col2:
+    if st.button("🔄 처음으로"):
+        st.session_state.selected_period = 0
+        st.session_state.is_playing = False
+        st.rerun()
+
+# 자동 재생 로직
+if st.session_state.is_playing:
+    if st.session_state.selected_period < len(periods) - 1:
+        time.sleep(2)
+        st.session_state.selected_period += 1
+        st.rerun()
+    else:
+        st.session_state.is_playing = False
+        st.rerun()
+
+st.markdown("---")
+
+# 타임라인 슬라이더
+selected_idx = st.slider(
+    "시기 선택",
+    0,
+    len(periods) - 1,
+    st.session_state.selected_period,
+    format="%d"
+)
+
+if selected_idx != st.session_state.selected_period:
+    st.session_state.selected_period = selected_idx
+    st.session_state.is_playing = False
+    st.rerun()
+
+current_period = periods[st.session_state.selected_period]
+
+# 연도 표시
+year_labels = [p["year"] for p in periods]
+st.markdown(f"**선택된 연도: {year_labels[st.session_state.selected_period]}년**")
+
+st.markdown("---")
+
+# 시각적 애니메이션 영역
+st.markdown("### 🎬 환경 변화 시각화")
+
+# 이모지 기반 시각화
+viz_col1, viz_col2, viz_col3, viz_col4 = st.columns(4)
+
+with viz_col1:
+    st.markdown("#### 🧊 빙하")
+    ice_size = 120 - st.session_state.selected_period * 15
+    st.markdown(f"<div style='font-size: {ice_size}px; text-align: center;'>🧊</div>", unsafe_allow_html=True)
+    if st.session_state.selected_period > 0:
+        st.error(f"빙하 감소 {st.session_state.selected_period * 15}%")
+
+with viz_col2:
+    st.markdown("#### 🌲 산림")
+    trees_count = 8 - int(st.session_state.selected_period * 1.2)
+    trees = "🌲" * max(0, trees_count)
+    st.markdown(f"<div style='font-size: 40px; text-align: center;'>{trees}</div>", unsafe_allow_html=True)
+    st.info(f"남은 나무: {trees_count}/8")
+
+with viz_col3:
+    st.markdown("#### 🐾 동물")
+    if st.session_state.selected_period < 2:
+        animal = "🦁"
+        status = "건강"
+    elif st.session_state.selected_period < 4:
+        animal = "🐻"
+        status = "보통"
+    else:
+        animal = "🐾"
+        status = "위험"
+    st.markdown(f"<div style='font-size: 80px; text-align: center;'>{animal}</div>", unsafe_allow_html=True)
+    if st.session_state.selected_period > 3:
+        st.error(f"상태: {status}")
+    else:
+        st.success(f"상태: {status}")
+
+with viz_col4:
+    st.markdown("#### 👥 사람들")
+    emotions = ["🙂", "😟", "😰", "😱", "😱", "😭"]
+    emotion_labels = ["안정", "우려", "불안", "공포", "공포", "고통"]
+    emotion = emotions[st.session_state.selected_period]
+    label = emotion_labels[st.session_state.selected_period]
+    st.markdown(f"<div style='font-size: 80px; text-align: center;'>{emotion}</div>", unsafe_allow_html=True)
+    if st.session_state.selected_period > 2:
+        st.warning(f"상태: {label}")
+    else:
+        st.success(f"상태: {label}")
+
+# 이상기후 표시
+if st.session_state.selected_period > 2:
+    st.markdown("---")
+    climate_events = ["⚡ 이상기후 발생", "⚡ 이상기후 발생", "⚡ 이상기후 발생", 
+                     "🌪️ 극한 기후", "🔥 기후 재난", "🔥 기후 재난"]
+    st.error(f"### {climate_events[st.session_state.selected_period]}")
+
+st.markdown("---")
+
+# 현재 시기 정보
+st.markdown(f"## {current_period['title']}")
+
+metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
+
+with metric_col1:
+    st.metric("CO₂ 농도", f"{current_period['co2']} ppm")
+
+with metric_col2:
+    st.metric("기온 상승", f"+{current_period['temp']}°C")
+
+with metric_col3:
+    st.metric("산림 면적", f"{current_period['forest']}%")
+
+with metric_col4:
+    st.metric("플라스틱 지수", current_period['plastic'])
+
+# 주요 환경 문제
+st.markdown("#### ⚠️ 주요 환경 문제")
+for issue in current_period['issues']:
+    st.markdown(f"- {issue}")
+
+st.markdown("---")
+
+# 그래프 시각화
+st.markdown("## 📊 데이터 추이")
+
+# 데이터 준비 (현재 시기까지만)
+visible_periods = periods[:st.session_state.selected_period + 1]
+years = [p['year'] for p in visible_periods]
+co2_values = [p['co2'] for p in visible_periods]
+temp_values = [p['temp'] for p in visible_periods]
+forest_values = [p['forest'] for p in visible_periods]
+plastic_values = [p['plastic'] for p in visible_periods]
+colors = [p['color'] for p in visible_periods]
+
+chart_col1, chart_col2 = st.columns(2)
+
+with chart_col1:
+    # CO2 그래프
+    fig_co2 = go.Figure()
+    fig_co2.add_trace(go.Bar(
+        x=years,
+        y=co2_values,
+        marker_color=colors,
+        text=co2_values,
+        textposition='outside'
+    ))
+    fig_co2.update_layout(
+        title="CO₂ 농도 변화 (ppm)",
+        xaxis_title="연도",
+        yaxis_title="ppm",
+        height=300
+    )
+    st.plotly_chart(fig_co2, use_container_width=True)
+
+    # 산림 그래프
+    fig_forest = go.Figure()
+    fig_forest.add_trace(go.Bar(
+        x=years,
+        y=forest_values,
+        marker_color=colors,
+        text=[f"{v}%" for v in forest_values],
+        textposition='outside'
+    ))
+    fig_forest.update_layout(
+        title="산림 면적 변화 (1975년 대비 비율)",
+        xaxis_title="연도",
+        yaxis_title="%",
+        height=300
+    )
+    st.plotly_chart(fig_forest, use_container_width=True)
+
+with chart_col2:
+    # 기온 그래프
+    fig_temp = go.Figure()
+    fig_temp.add_trace(go.Bar(
+        x=years,
+        y=temp_values,
+        marker_color=colors,
+        text=[f"+{v}" for v in temp_values],
+        textposition='outside'
+    ))
+    fig_temp.update_layout(
+        title="평균 기온 상승 (°C)",
+        xaxis_title="연도",
+        yaxis_title="°C",
+        height=300
+    )
+    st.plotly_chart(fig_temp, use_container_width=True)
+
+    # 플라스틱 그래프
+    fig_plastic = go.Figure()
+    fig_plastic.add_trace(go.Bar(
+        x=years,
+        y=plastic_values,
+        marker_color=colors,
+        text=plastic_values,
+        textposition='outside'
+    ))
+    fig_plastic.update_layout(
+        title="플라스틱 오염 지수 (상대적 지수)",
+        xaxis_title="연도",
+        yaxis_title="지수",
+        height=300
+    )
+    st.plotly_chart(fig_plastic, use_container_width=True)
+
+# 경고 메시지
+if st.session_state.selected_period >= 4:
+    st.error("""
+    ### ⚠️ 미래 예측 구간
+    
+    현재 추세가 지속될 경우의 예상 시나리오입니다.
+    
+    지금 행동하지 않으면 돌이킬 수 없는 변화가 발생할 수 있습니다.
+    """)
+
+st.markdown("---")
+
+# 푸터
+st.info("""
+이 시뮬레이션은 실제 환경 데이터와 과학적 예측을 기반으로 제작되었습니다.
+
+**우리의 선택이 미래를 바꿀 수 있습니다.**
+""")
